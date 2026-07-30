@@ -1,11 +1,13 @@
 {
-  "_comment": "각 사이트의 selectors / boardUrl 은 실제 게시판 HTML 구조에 맞게 반드시 검증·수정해야 합니다. 아래 값은 일반적인 지자체 게시판 형태를 가정한 예시(placeholder)입니다. enabled:false 인 사이트는 크롤링에서 제외됩니다.",
-  "_selectorGuide": {
-    "listRow": "게시글 목록의 각 행(row)을 가리키는 selector (예: table.board_list tbody tr)",
-    "title": "listRow 내부에서 제목 텍스트/링크를 담고 있는 selector (보통 a 태그)",
-    "linkAttr": "링크 href 를 담고 있는 속성명 (기본값 href)",
-    "date": "listRow 내부에서 등록일을 담고 있는 selector (없으면 빈 문자열)",
-    "detailContent": "상세 페이지 본문 selector. 지정 시 본문까지 키워드 검사 (선택 사항)"
+  "_comment": "boardUrl 은 각 기관 '고시/공고' 또는 '공지/새소식' 목록 페이지입니다. selectors 를 null 로 두면 크롤러가 제너릭 파서(표/목록에서 게시글 링크 자동 추출)를 사용합니다. verify:true 인 사이트는 URL/파싱이 미검증 상태이거나 WAF/JS 렌더링으로 정적 크롤링이 막힐 수 있어 실제 동작 확인이 필요합니다. DEBUG=true 로 실행하면 사이트별 '목록 N건 파싱' 로그를 볼 수 있습니다.",
+  "_fields": {
+    "encoding": "utf-8 또는 euc-kr",
+    "insecureTLS": "true 면 SSL 인증서 검증을 건너뜀(체인 불완전 사이트 대응)",
+    "selectors": "null 이면 제너릭 파서 사용. 직접 지정 시 {listRow,title,linkAttr,date,detailContent}",
+    "verify": "true 면 실제 크롤링 동작을 사용자가 검증해야 함",
+    "render": "'puppeteer' 면 항상 브라우저 렌더링, 'static' 이면 정적만(폴백 없음), 미지정 시 정적 우선+실패/0건 시 puppeteer 폴백",
+    "waitSelector": "(puppeteer) 목록이 그려질 때까지 기다릴 CSS selector (선택)",
+    "waitMs": "(puppeteer) 렌더링 후 추가 대기 시간(ms) (선택)"
   },
   "sites": [
     {
@@ -13,234 +15,199 @@
       "region": "인천",
       "name": "인천 남동구청 / 남동문화재단",
       "noticeUrl": "https://www.namdong.go.kr",
-      "boardUrl": "https://www.namdong.go.kr/open_content/reserve/bbs/bbsList.do?bbsId=BBS_0000001",
+      "boardUrl": "https://www.namdong.go.kr/main/eminwon/eminwonAnnounceList.do",
       "type": "west_crab",
       "keywords": ["소래포구", "꽃게", "수산물"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.p-table tbody tr",
-        "title": "td.p-subject a",
-        "linkAttr": "href",
-        "date": "td.p-date",
-        "detailContent": ""
-      }
+      "verify": true,
+      "render": "puppeteer",
+      "selectors": null
     },
     {
       "id": "taean",
       "region": "충남 태안",
       "name": "태안군청",
       "noticeUrl": "https://www.taean.go.kr",
-      "boardUrl": "https://www.taean.go.kr/kor/bbs/list.do?ptIdx=1&mId=0401010000",
+      "boardUrl": "https://www.taean.go.kr/cop/bbs/BBSMSTR_000000000058/selectBoardList.do",
       "type": "west_crab",
       "keywords": ["안면도", "대하", "꽃게"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.board-list tbody tr",
-        "title": "td.subject a",
-        "linkAttr": "href",
-        "date": "td.date",
-        "detailContent": ""
-      }
+      "verify": false,
+      "selectors": null
     },
     {
       "id": "seocheon",
       "region": "충남 서천",
       "name": "서천군청",
       "noticeUrl": "https://www.seocheon.go.kr",
-      "boardUrl": "https://www.seocheon.go.kr/prog/bbsArticle/BBSMSTR_000000000001/list.do",
+      "boardUrl": "https://seocheon.go.kr/kor/sub04_06_01.do",
       "type": "west_crab",
       "keywords": ["홍원항", "전어", "꽃게"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.board_list tbody tr",
-        "title": "td.p-subject a",
-        "linkAttr": "href",
-        "date": "td.p-date",
-        "detailContent": ""
-      }
+      "verify": false,
+      "selectors": null
     },
     {
       "id": "boryeong",
       "region": "충남 보령",
       "name": "보령시청",
-      "noticeUrl": "https://www.boryeong.go.kr",
-      "boardUrl": "https://www.boryeong.go.kr/prog/bbsArticle/BBSMSTR_000000000001/list.do",
+      "noticeUrl": "https://www.brcn.go.kr",
+      "boardUrl": "https://www.brcn.go.kr/prog/eminwon/kor/BB/sub04_03_01/list.do",
       "type": "west_crab",
       "keywords": ["무창포", "꽃게", "대하"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.board_list tbody tr",
-        "title": "td.p-subject a",
-        "linkAttr": "href",
-        "date": "td.p-date",
-        "detailContent": ""
-      }
+      "verify": false,
+      "selectors": null
     },
     {
       "id": "gijang",
       "region": "부산 기장",
       "name": "기장군청 / 기장군도시관리공단",
       "noticeUrl": "https://www.gijang.go.kr",
-      "boardUrl": "https://www.gijang.go.kr/index.gijang?menuCd=DOM_000000103001000000",
+      "boardUrl": "https://www.gijang.go.kr/index.gijang?menuCd=DOM_000000101001002000",
       "type": "east_snow_crab",
       "keywords": ["기장", "대게", "수산물"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.bbs_list tbody tr",
-        "title": "td.subject a",
-        "linkAttr": "href",
-        "date": "td.date",
-        "detailContent": ""
-      }
+      "verify": true,
+      "selectors": null
     },
     {
       "id": "pohang",
       "region": "경북 포항",
       "name": "포항시청 / 포항문화재단",
       "noticeUrl": "https://www.pohang.go.kr",
-      "boardUrl": "https://www.pohang.go.kr/pohang/8407/subview.do",
+      "boardUrl": "https://www.pohang.go.kr/portal/contents.do?mid=0202000000",
       "type": "east_snow_crab",
       "keywords": ["구룡포", "대게", "홍게"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.board-table tbody tr",
-        "title": "td.td-subject a",
-        "linkAttr": "href",
-        "date": "td.td-date",
-        "detailContent": ""
-      }
+      "verify": false,
+      "selectors": null
     },
     {
       "id": "uljin",
       "region": "경북 울진",
       "name": "울진군청",
       "noticeUrl": "https://www.uljin.go.kr",
-      "boardUrl": "https://www.uljin.go.kr/prog/bbsArticle/BBSMSTR_000000000001/list.do",
+      "boardUrl": "https://www.uljin.go.kr/index.uljin?menuCd=DOM_000000103002007000",
       "type": "east_snow_crab",
       "keywords": ["울진", "대게", "붉은대게"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.board_list tbody tr",
-        "title": "td.p-subject a",
-        "linkAttr": "href",
-        "date": "td.p-date",
-        "detailContent": ""
-      }
+      "verify": true,
+      "selectors": null
     },
     {
       "id": "yeongdeok",
       "region": "경북 영덕",
       "name": "영덕군청 / 영덕문화관광재단",
       "noticeUrl": "https://www.yd.go.kr",
-      "boardUrl": "https://www.yd.go.kr/main/bbs/list.do?bbsId=notice",
+      "boardUrl": "https://www.yd.go.kr/?page_id=763",
       "type": "east_snow_crab",
       "keywords": ["영덕", "대게"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.board-list tbody tr",
-        "title": "td.subject a",
-        "linkAttr": "href",
-        "date": "td.date",
-        "detailContent": ""
-      }
+      "verify": false,
+      "selectors": null
     },
     {
       "id": "ulsan_bukgu",
       "region": "울산 북구",
       "name": "울산 북구청",
-      "noticeUrl": "https://www.ulsanbukgu.go.kr",
-      "boardUrl": "https://www.ulsanbukgu.go.kr/board/list.ulsan?boardId=BBS_0000001",
+      "noticeUrl": "https://www.bukgu.ulsan.kr",
+      "boardUrl": "https://www.bukgu.ulsan.kr/lay1/S1T86C456/contents.do",
       "type": "east_snow_crab",
       "keywords": ["정자대게", "강동", "수산물"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.board_list tbody tr",
-        "title": "td.title a",
-        "linkAttr": "href",
-        "date": "td.date",
-        "detailContent": ""
-      }
+      "verify": true,
+      "render": "puppeteer",
+      "selectors": null
     },
     {
       "id": "ulsan_donggu",
       "region": "울산 동구",
       "name": "울산 동구청",
       "noticeUrl": "https://www.donggu.ulsan.kr",
-      "boardUrl": "https://www.donggu.ulsan.kr/board/list.donggu?boardId=BBS_0000001",
+      "boardUrl": "https://www.donggu.ulsan.kr/cop/bbs/selectBoardList.do?bbsId=BBSMSTR_000000000322",
       "type": "east_snow_crab",
       "keywords": ["대게", "수산물"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.board_list tbody tr",
-        "title": "td.title a",
-        "linkAttr": "href",
-        "date": "td.date",
-        "detailContent": ""
-      }
+      "verify": true,
+      "selectors": null
     },
     {
       "id": "sokcho",
       "region": "강원 속초",
       "name": "속초시청",
-      "noticeUrl": "https://www.sokcho.go.kr",
-      "boardUrl": "https://www.sokcho.go.kr/prog/bbsArticle/BBSMSTR_000000000001/list.do",
+      "noticeUrl": "https://sokcho.go.kr",
+      "boardUrl": "https://sokcho.go.kr/sc/portal",
       "type": "east_snow_crab",
       "keywords": ["속초", "붉은대게", "대게"],
       "encoding": "utf-8",
+      "insecureTLS": true,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.board_list tbody tr",
-        "title": "td.p-subject a",
-        "linkAttr": "href",
-        "date": "td.p-date",
-        "detailContent": ""
-      }
+      "verify": true,
+      "render": "puppeteer",
+      "selectors": null
     },
     {
       "id": "samcheok",
       "region": "강원 삼척",
       "name": "삼척시청",
       "noticeUrl": "https://www.samcheok.go.kr",
-      "boardUrl": "https://www.samcheok.go.kr/prog/bbsArticle/BBSMSTR_000000000001/list.do",
+      "boardUrl": "https://www.samcheok.go.kr/media/00084/00095.web",
       "type": "east_snow_crab",
       "keywords": ["삼척", "대게"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.board_list tbody tr",
-        "title": "td.p-subject a",
-        "linkAttr": "href",
-        "date": "td.p-date",
-        "detailContent": ""
-      }
+      "verify": false,
+      "selectors": null
     },
     {
       "id": "geoje",
       "region": "경남 거제",
       "name": "거제시청",
       "noticeUrl": "https://www.geoje.go.kr",
-      "boardUrl": "https://www.geoje.go.kr/board/list.geoje?boardId=BBS_0000001",
+      "boardUrl": "https://www.geoje.go.kr/index.geoje?menuCd=DOM_000008902001002001",
       "type": "south_sea",
       "keywords": ["거제", "수산물", "대게"],
       "encoding": "utf-8",
+      "insecureTLS": false,
       "enabled": true,
-      "selectors": {
-        "listRow": "table.board_list tbody tr",
-        "title": "td.title a",
-        "linkAttr": "href",
-        "date": "td.date",
-        "detailContent": ""
-      }
+      "verify": false,
+      "selectors": null
+    },
+    {
+      "id": "sacheon",
+      "region": "경남 사천",
+      "name": "사천시청 (삼천포항)",
+      "noticeUrl": "https://www.sacheon.go.kr",
+      "boardUrl": "https://www.sacheon.go.kr/news/00009/00014.web",
+      "type": "south_sea",
+      "keywords": ["삼천포", "삼천포항", "수산물", "전어", "꽃게"],
+      "encoding": "utf-8",
+      "insecureTLS": false,
+      "enabled": true,
+      "verify": false,
+      "selectors": null
     }
   ]
 }

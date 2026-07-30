@@ -26,8 +26,8 @@ crab-festival/
 └── src/
     ├── index.js          # 진입점 + cron 스케줄러 + CLI 플래그
     ├── monitor.js        # 크롤 → 필터 → 중복검사 → 발송 오케스트레이션
-    ├── crawler.js        # HTML fetch + 파싱
-    ├── filter/keywords   # (keywords.js 에 포함)
+    ├── crawler.js        # HTML fetch(axios) + 파싱 + puppeteer 폴백
+    ├── browser.js        # puppeteer 브라우저(싱글턴) 렌더링
     ├── store.js          # 중복 방지 저장소
     ├── mailer.js         # SES 발송 + HTML 템플릿
     └── logger.js         # 로거
@@ -83,7 +83,24 @@ npm run dry-run    # 메일 발송 없이 감지만 (테스트)
 2. **샌드박스** 상태라면 수신 이메일도 검증해야 발송됩니다. 운영 시 프로덕션 액세스 요청.
 3. IAM 사용자에 `ses:SendEmail` 권한 부여 후 키를 `.env` 에 입력 (또는 EC2/ECS IAM Role 사용 시 키 생략 가능).
 
+## puppeteer (JS 렌더링 / WAF 우회)
+
+일부 지자체 게시판은 JS로 목록을 그리는 SPA이거나(예: 속초), WAF가 봇 요청을 차단합니다(예: 남동구 eminwon). 이런 사이트는 puppeteer로 실제 브라우저 렌더링을 사용합니다.
+
+- **동작 방식**
+  - `target_sites.json` 에서 `"render": "puppeteer"` 인 사이트는 처음부터 브라우저로 렌더링합니다.
+  - 그 외 사이트는 **정적(axios) 우선**, 요청 실패하거나 결과가 0건이면 자동으로 **puppeteer 폴백**합니다.
+  - `"render": "static"` 이면 폴백 없이 정적만 사용합니다.
+  - `.env` 의 `USE_PUPPETEER=false` 로 폴백을 전역 비활성화할 수 있습니다.
+- **선택 옵션(사이트별)**: `waitSelector`(목록이 그려질 때까지 대기할 CSS selector), `waitMs`(추가 대기 ms).
+- **리눅스 서버 주의**: puppeteer가 받는 Chromium 실행에 시스템 라이브러리가 필요합니다. 실행 오류 시 아래를 설치하세요.
+
+```bash
+# Ubuntu/Debian 예시
+sudo apt-get install -y libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 \
+  libasound2 libxshmfence1 libx11-xcb1 fonts-nanum
+```
+
 ## 참고
 
-- puppeteer 확장: JS 렌더링이 필요한 게시판은 `crawler.js` 의 `fetchHtml` 을 puppeteer 기반으로 교체하면 됩니다 (구조상 크롤러 모듈만 바꾸면 됨).
 - 대량 알림 방지를 위해 발송 실패 시 해당 감지 건은 저장하지 않고 다음 실행 때 재시도합니다.

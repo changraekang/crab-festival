@@ -1,6 +1,7 @@
 import "dotenv/config";
 import cron from "node-cron";
 import { runMonitor } from "./monitor.js";
+import { closeBrowser } from "./browser.js";
 import { logger } from "./logger.js";
 
 const args = process.argv.slice(2);
@@ -21,7 +22,9 @@ async function safeRun() {
 
 if (RUN_ONCE) {
   // 1회 실행 후 종료 (테스트 / 수동 실행용)
-  safeRun().then(() => process.exit(0));
+  safeRun()
+    .then(() => closeBrowser())
+    .then(() => process.exit(0));
 } else {
   if (!cron.validate(CRON_SCHEDULE)) {
     logger.error(`잘못된 CRON_SCHEDULE: "${CRON_SCHEDULE}"`);
@@ -34,5 +37,14 @@ if (RUN_ONCE) {
   if (process.env.RUN_ON_START === "true") {
     logger.info("RUN_ON_START=true → 시작과 동시에 1회 실행");
     safeRun();
+  }
+
+  // 종료 시 브라우저 정리
+  for (const sig of ["SIGINT", "SIGTERM"]) {
+    process.on(sig, async () => {
+      logger.info(`${sig} 수신 → 종료합니다.`);
+      await closeBrowser();
+      process.exit(0);
+    });
   }
 }

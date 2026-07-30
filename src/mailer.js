@@ -34,7 +34,19 @@ export function renderEmailHtml(matches) {
     timeZone: "Asia/Seoul",
   });
 
-  const rows = matches
+  const isEmpty = !matches || matches.length === 0;
+
+  const emptyRow = `
+      <tr>
+        <td style="padding:28px 20px;text-align:center;color:#999;font-size:14px;line-height:1.6;">
+          오늘은 조건에 맞는 신규 공고가 없습니다.<br>
+          <span style="font-size:12px;color:#bbb;">모니터링은 정상 동작 중입니다. 🦀</span>
+        </td>
+      </tr>`;
+
+  const rows = isEmpty
+    ? emptyRow
+    : matches
     .map((m, i) => {
       const kw = [...(m.matched?.crab || []), ...(m.matched?.event || [])]
         .map((k) => `<span style="display:inline-block;background:#eef6ff;color:#1b6fc4;border-radius:10px;padding:1px 8px;margin:1px;font-size:12px;">${escapeHtml(k)}</span>`)
@@ -60,7 +72,7 @@ export function renderEmailHtml(matches) {
     <div style="background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
       <div style="background:linear-gradient(135deg,#e2711d,#f2a65a);padding:22px 24px;color:#fff;">
         <div style="font-size:20px;font-weight:800;">🦀 게 축제·셀러 모집 알림</div>
-        <div style="font-size:13px;opacity:0.9;margin-top:4px;">감지 ${matches.length}건 · ${escapeHtml(detectedAt)} KST</div>
+        <div style="font-size:13px;opacity:0.9;margin-top:4px;">감지 ${isEmpty ? 0 : matches.length}건 · ${escapeHtml(detectedAt)} KST</div>
       </div>
       <table style="width:100%;border-collapse:collapse;">
         <tbody>${rows}</tbody>
@@ -80,7 +92,8 @@ export function renderEmailHtml(matches) {
  * @param {object} [opts] - { dryRun }
  */
 export async function sendNotification(matches, opts = {}) {
-  if (!matches || matches.length === 0) return { skipped: true };
+  const list = matches || [];
+  const count = list.length;
 
   const from = process.env.SES_FROM_EMAIL;
   const to = (process.env.SES_TO_EMAIL || "")
@@ -92,8 +105,11 @@ export async function sendNotification(matches, opts = {}) {
     throw new Error("SES_FROM_EMAIL / SES_TO_EMAIL 환경변수가 설정되지 않았습니다.");
   }
 
-  const subject = `🦀 [게 축제 알림] 신규 공고 ${matches.length}건 감지`;
-  const html = renderEmailHtml(matches);
+  const subject =
+    count > 0
+      ? `🦀 [게 축제 알림] 신규 공고 ${count}건 감지`
+      : `🦀 [게 축제 알림] 오늘 신규 공고 없음`;
+  const html = renderEmailHtml(list);
 
   if (opts.dryRun) {
     logger.info(`[DRY-RUN] 메일 발송 생략. 대상 ${to.join(", ")} / 제목: ${subject}`);

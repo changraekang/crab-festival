@@ -61,8 +61,19 @@ export async function runMonitor(opts = {}) {
     await sleep(politeDelay); // 서버 부하 방지를 위한 사이트 간 지연
   }
 
+  // 신규 공고가 없을 때도 상태 확인용(heartbeat) 메일 발송 여부.
+  // .env 의 NOTIFY_WHEN_EMPTY=false 로 끌 수 있음 (기본 true).
+  const notifyWhenEmpty = process.env.NOTIFY_WHEN_EMPTY !== "false";
+
   if (newMatches.length === 0) {
     logger.info("신규 공고 없음.");
+    if (notifyWhenEmpty) {
+      try {
+        await sendNotification([], opts); // 빈 결과 알림 메일
+      } catch (err) {
+        logger.error(`빈 결과 알림 메일 발송 실패: ${err.message}`);
+      }
+    }
     await saveStore(store);
     return { count: 0, matches: [] };
   }
