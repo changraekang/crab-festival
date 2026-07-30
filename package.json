@@ -1,0 +1,28 @@
+{
+  "name": "crab-festival-monitor",
+  "version": "1.0.0",
+  "description": "전국 지자체/유관기관 게시판을 크롤링하여 '게' 관련 축제·부스/셀러 모집 공고를 감지하고 Amazon SES로 알림 메일을 발송하는 모니터링 스크립트",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "once": "node src/index.js --once",
+    "dry-run": "node src/index.js --once --dry-run"
+  },
+  "keywords": [
+    "crawler",
+    "cheerio",
+    "amazon-ses",
+    "node-cron",
+    "monitoring"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-ses": "^3.632.0",
+    "axios": "^1.7.7",
+    "cheerio": "^1.0.0",
+    "dotenv": "^16.4.5",
+    "iconv-lite": "^0.6.3",
+    "node-cron": "^3.0.3"
+  }
+}

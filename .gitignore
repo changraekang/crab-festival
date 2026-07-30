@@ -1,0 +1,6 @@
+node_modules/
+.env
+*.log
+
+# 발송 기록(중복 방지 DB)은 로컬 상태이므로 커밋에서 제외
+data/notified_ids.json
