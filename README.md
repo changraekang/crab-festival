@@ -19,8 +19,9 @@ crab-festival/
 ├── .gitignore
 ├── README.md
 ├── config/
-│   ├── target_sites.json # 크롤링 대상 사이트/게시판 URL/Selector/키워드
-│   └── keywords.js       # 게 / 모집 키워드 사전 및 매칭 로직
+│   ├── target_sites.json  # 크롤링 대상 사이트/게시판 URL/Selector/키워드
+│   ├── naver_queries.json # 네이버 뉴스 검색어 목록
+│   └── keywords.js        # 게 / 모집 키워드 사전 및 매칭 로직
 ├── data/
 │   └── notified_ids.json # 발송 완료 게시글 기록 (중복 방지)
 └── src/
@@ -28,6 +29,8 @@ crab-festival/
     ├── monitor.js        # 크롤 → 필터 → 중복검사 → 발송 오케스트레이션
     ├── crawler.js        # HTML fetch(axios) + 파싱 + puppeteer 폴백
     ├── browser.js        # puppeteer 브라우저(싱글턴) 렌더링
+    ├── sources/
+    │   └── naverNews.js  # 네이버 뉴스 검색 수집기
     ├── store.js          # 중복 방지 저장소
     ├── mailer.js         # SES 발송 + HTML 템플릿
     └── logger.js         # 로거
@@ -77,6 +80,16 @@ npm run dry-run    # 메일 발송 없이 감지만 (테스트)
 - **모집/행사 관련:** 축제, 모집, 부스, 플리마켓, 셀러, 입점, 참가, 공모, 팝업, 마켓 …
 - 제목(+본문)에서 두 그룹이 **모두** 매칭될 때만 알림 대상이 됩니다.
 
+## 네이버 뉴스 소스 (`config/naver_queries.json`)
+
+지자체/기관 공고 외에 **네이버 뉴스 검색 결과**도 함께 수집합니다. 민간·상권 주최 행사나 셀러 모집 소식까지 폭넓게 잡기 위한 보조 소스입니다.
+
+- **동작 방식**: `config/naver_queries.json` 의 검색어별로 최신순 뉴스를 가져온 뒤, 게시판과 **동일한 strict 필터**((게 키워드) AND (모집/행사 키워드))로 기사 제목을 한 번 더 걸러 알림에 포함합니다.
+- **검색어 관리**: 검색어는 `게 키워드 + 행사/모집 키워드` 조합으로 두어야 필터를 통과합니다. (예: `"대게 축제 부스 모집"`)
+- **알림 표시**: 감지 메일에서 `📋 지자체·기관 공고` 와 `📰 네이버 뉴스` 섹션으로 나뉘어 표시됩니다.
+- **끄기**: `.env` 의 `NAVER_NEWS_ENABLED=false`.
+- **주의**: 네이버 검색 페이지는 마크업이 자주 바뀌고 봇 차단이 있을 수 있습니다. 정적 요청이 0건이면 puppeteer 로 폴백하지만(설정 시), 그래도 실패할 수 있어 `DEBUG=true` 로 `[naver_news] "검색어" N건` 로그를 확인하세요. 안정적인 운영이 필요하면 [네이버 검색 API](https://developers.naver.com/docs/serviceapi/search/news/news.md) 전환을 권장합니다.
+
 ## Amazon SES 사전 준비
 
 1. SES 콘솔에서 발신 이메일(또는 도메인) **검증(verify)**.
@@ -93,12 +106,34 @@ npm run dry-run    # 메일 발송 없이 감지만 (테스트)
   - `"render": "static"` 이면 폴백 없이 정적만 사용합니다.
   - `.env` 의 `USE_PUPPETEER=false` 로 폴백을 전역 비활성화할 수 있습니다.
 - **선택 옵션(사이트별)**: `waitSelector`(목록이 그려질 때까지 대기할 CSS selector), `waitMs`(추가 대기 ms).
-- **리눅스 서버 주의**: puppeteer가 받는 Chromium 실행에 시스템 라이브러리가 필요합니다. 실행 오류 시 아래를 설치하세요.
+- **리눅스 서버 설치** (Ubuntu/Debian). `npm install` 시 puppeteer가 Chromium 을 내려받아 압축 해제하므로 `unzip` 이 필요합니다. 실행에는 시스템 라이브러리도 필요합니다.
 
 ```bash
-# Ubuntu/Debian 예시
-sudo apt-get install -y libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 \
-  libasound2 libxshmfence1 libx11-xcb1 fonts-nanum
+# 1) 압축 해제 도구(없으면 "no zip archiver is available" 에러) + 실행 라이브러리
+#    Ubuntu 24.04(noble) 은 일부 패키지가 t64 접미사입니다.
+sudo apt-get update
+sudo apt-get install -y unzip \
+  libnss3 libatk-bridge2.0-0t64 libatk1.0-0t64 libcups2t64 libdrm2 libxkbcommon0 \
+  libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 \
+  libpango-1.0-0 libcairo2 libatspi2.0-0t64 fonts-nanum
+
+# 2) 이전 설치 실패로 남은 부분 다운로드 캐시 제거
+rm -rf ~/.cache/puppeteer
+
+# 3) 의존성 설치 (puppeteer가 번들 Chromium 다운로드)
+npm install
+# 만약 puppeteer 브라우저만 다시 받으려면:
+npx puppeteer browsers install chrome
+```
+
+- **대안: 시스템 크로미움 사용** (번들 다운로드가 계속 실패할 때)
+
+```bash
+sudo apt-get install -y chromium-browser   # 또는 chromium
+# .env 에 실행파일 경로 지정
+echo "PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser" >> .env
+# npm install 시 브라우저 다운로드를 건너뛰려면:
+PUPPETEER_SKIP_DOWNLOAD=true npm install
 ```
 
 ## 참고

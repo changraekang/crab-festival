@@ -25,16 +25,58 @@ function escapeHtml(str = "") {
     .replace(/"/g, "&quot;");
 }
 
+function renderRow(m, i) {
+  const kw = [...(m.matched?.crab || []), ...(m.matched?.event || [])]
+    .map(
+      (k) =>
+        `<span style="display:inline-block;background:#eef6ff;color:#1b6fc4;border-radius:10px;padding:1px 8px;margin:1px;font-size:12px;">${escapeHtml(k)}</span>`
+    )
+    .join(" ");
+
+  // 게시판 항목은 지역·기관명, 뉴스 항목은 매체(네이버뉴스)·검색어 표기
+  const label =
+    m.kind === "news"
+      ? `${escapeHtml(m.site.name)}${m.query ? ` · 검색어: ${escapeHtml(m.query)}` : ""}`
+      : `${escapeHtml(m.site.region)} · ${escapeHtml(m.site.name)}`;
+
+  return `
+      <tr style="border-bottom:1px solid #eee;">
+        <td style="padding:12px 10px;vertical-align:top;color:#888;font-size:13px;">${i + 1}</td>
+        <td style="padding:12px 10px;vertical-align:top;">
+          <div style="font-size:12px;color:#e2711d;font-weight:600;margin-bottom:2px;">${label}</div>
+          <a href="${escapeHtml(m.url)}" style="font-size:15px;color:#111;font-weight:700;text-decoration:none;">${escapeHtml(m.title)}</a>
+          <div style="margin-top:6px;">${kw}</div>
+          <div style="margin-top:6px;font-size:12px;color:#aaa;">${escapeHtml(m.date || "")}</div>
+        </td>
+      </tr>`;
+}
+
+function renderSection(title, list) {
+  if (!list || list.length === 0) return "";
+  const rows = list.map((m, i) => renderRow(m, i)).join("");
+  return `
+      <tr>
+        <td colspan="2" style="padding:14px 16px 6px;font-size:14px;font-weight:800;color:#444;background:#faf7f2;border-top:1px solid #eee;">
+          ${escapeHtml(title)} <span style="color:#e2711d;">${list.length}</span>
+        </td>
+      </tr>
+      ${rows}`;
+}
+
 /**
- * 감지된 공고 목록을 HTML 테이블로 렌더링.
- * @param {Array} matches - { site, title, url, date, matched:{crab,event} }
+ * 감지된 공고/뉴스 목록을 HTML 테이블로 렌더링.
+ * @param {Array} matches - { site, title, url, date, kind, query, matched:{crab,event} }
  */
 export function renderEmailHtml(matches) {
   const detectedAt = new Date().toLocaleString("ko-KR", {
     timeZone: "Asia/Seoul",
   });
 
-  const isEmpty = !matches || matches.length === 0;
+  const list = matches || [];
+  const isEmpty = list.length === 0;
+
+  const boardItems = list.filter((m) => m.kind !== "news");
+  const newsItems = list.filter((m) => m.kind === "news");
 
   const emptyRow = `
       <tr>
@@ -46,23 +88,8 @@ export function renderEmailHtml(matches) {
 
   const rows = isEmpty
     ? emptyRow
-    : matches
-    .map((m, i) => {
-      const kw = [...(m.matched?.crab || []), ...(m.matched?.event || [])]
-        .map((k) => `<span style="display:inline-block;background:#eef6ff;color:#1b6fc4;border-radius:10px;padding:1px 8px;margin:1px;font-size:12px;">${escapeHtml(k)}</span>`)
-        .join(" ");
-      return `
-      <tr style="border-bottom:1px solid #eee;">
-        <td style="padding:12px 10px;vertical-align:top;color:#888;font-size:13px;">${i + 1}</td>
-        <td style="padding:12px 10px;vertical-align:top;">
-          <div style="font-size:12px;color:#e2711d;font-weight:600;margin-bottom:2px;">${escapeHtml(m.site.region)} · ${escapeHtml(m.site.name)}</div>
-          <a href="${escapeHtml(m.url)}" style="font-size:15px;color:#111;font-weight:700;text-decoration:none;">${escapeHtml(m.title)}</a>
-          <div style="margin-top:6px;">${kw}</div>
-          <div style="margin-top:6px;font-size:12px;color:#aaa;">${escapeHtml(m.date || "")}</div>
-        </td>
-      </tr>`;
-    })
-    .join("");
+    : renderSection("📋 지자체·기관 공고", boardItems) +
+      renderSection("📰 네이버 뉴스", newsItems);
 
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -72,7 +99,7 @@ export function renderEmailHtml(matches) {
     <div style="background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
       <div style="background:linear-gradient(135deg,#e2711d,#f2a65a);padding:22px 24px;color:#fff;">
         <div style="font-size:20px;font-weight:800;">🦀 게 축제·셀러 모집 알림</div>
-        <div style="font-size:13px;opacity:0.9;margin-top:4px;">감지 ${isEmpty ? 0 : matches.length}건 · ${escapeHtml(detectedAt)} KST</div>
+        <div style="font-size:13px;opacity:0.9;margin-top:4px;">감지 ${list.length}건 · ${escapeHtml(detectedAt)} KST</div>
       </div>
       <table style="width:100%;border-collapse:collapse;">
         <tbody>${rows}</tbody>

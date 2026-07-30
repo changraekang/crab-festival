@@ -5,15 +5,33 @@ import { crawlSite, fetchDetailText } from "./crawler.js";
 import { matchKeywords } from "../config/keywords.js";
 import { loadStore, saveStore, isNotified, markNotified } from "./store.js";
 import { sendNotification } from "./mailer.js";
+import { collectNaverNews } from "./sources/naverNews.js";
 import { logger } from "./logger.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SITES_PATH = path.resolve(__dirname, "..", "config", "target_sites.json");
+const NAVER_QUERIES_PATH = path.resolve(
+  __dirname,
+  "..",
+  "config",
+  "naver_queries.json"
+);
 
 async function loadSites() {
   const raw = await fs.readFile(SITES_PATH, "utf-8");
   const parsed = JSON.parse(raw);
   return (parsed.sites || []).filter((s) => s.enabled !== false);
+}
+
+async function loadNaverQueries() {
+  try {
+    const raw = await fs.readFile(NAVER_QUERIES_PATH, "utf-8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed.queries) ? parsed.queries.filter(Boolean) : [];
+  } catch (err) {
+    logger.warn(`naver_queries.json 로드 실패: ${err.message}`);
+    return [];
+  }
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -52,13 +70,38 @@ export async function runMonitor(opts = {}) {
         }
 
         logger.info(`[${site.id}] 신규 감지: ${item.title}`);
-        newMatches.push({ ...item, matched: match });
+        newMatches.push({ ...item, kind: "board", matched: match });
         markNotified(store, item); // 발송 전 표기 (중복 방지) — 발송 실패 시 롤백
       }
     } catch (err) {
       logger.error(`[${site.id}] 크롤링 실패: ${err.message}`);
     }
     await sleep(politeDelay); // 서버 부하 방지를 위한 사이트 간 지연
+  }
+
+  // ===== 네이버 뉴스 소스 =====
+  // .env 의 NAVER_NEWS_ENABLED=false 로 끌 수 있음 (기본 on)
+  if (process.env.NAVER_NEWS_ENABLED !== "false") {
+    const queries = await loadNaverQueries();
+    if (queries.length > 0) {
+      logger.info(`네이버 뉴스 검색 시작 (검색어 ${queries.length}개)`);
+      try {
+        const articles = await collectNaverNews(queries, { delayMs: politeDelay });
+        for (const item of articles) {
+          const match = matchKeywords(item.title); // 뉴스도 동일 strict 필터
+          if (!match.matched) continue;
+          if (isNotified(store, item)) {
+            logger.debug(`[naver_news] 이미 알림됨: ${item.title}`);
+            continue;
+          }
+          logger.info(`[naver_news] 신규 감지: ${item.title}`);
+          newMatches.push({ ...item, kind: "news", matched: match });
+          markNotified(store, item);
+        }
+      } catch (err) {
+        logger.error(`네이버 뉴스 수집 실패: ${err.message}`);
+      }
+    }
   }
 
   // 신규 공고가 없을 때도 상태 확인용(heartbeat) 메일 발송 여부.
