@@ -24,8 +24,13 @@ async function getBrowser() {
         "puppeteer 가 설치되어 있지 않습니다. `npm install` 을 실행하세요."
       );
     }
+    // 시스템에 설치된 크롬/크로미움 경로를 지정하면 puppeteer 번들 다운로드 없이 사용 가능.
+    // 예) PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+    const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || undefined;
+
     return puppeteer.launch({
       headless: process.env.PUPPETEER_HEADLESS !== "false",
+      executablePath,
       args: [
         "--no-sandbox",
         "--disable-setuid-sandbox",
