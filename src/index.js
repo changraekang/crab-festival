@@ -8,8 +8,8 @@ const args = process.argv.slice(2);
 const RUN_ONCE = args.includes("--once");
 const DRY_RUN = args.includes("--dry-run");
 
-// 기본: 매일 아침 9시 (Asia/Seoul). .env 의 CRON_SCHEDULE 로 재정의 가능.
-const CRON_SCHEDULE = process.env.CRON_SCHEDULE || "0 9 * * *";
+// 기본: 매일 아침 8시 50분 (Asia/Seoul). .env 의 CRON_SCHEDULE 로 재정의 가능.
+const CRON_SCHEDULE = process.env.CRON_SCHEDULE || "50 8 * * *";
 const TIMEZONE = process.env.CRON_TIMEZONE || "Asia/Seoul";
 
 async function safeRun() {

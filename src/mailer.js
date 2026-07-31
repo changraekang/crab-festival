@@ -1,18 +1,36 @@
 import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
 import { logger } from "./logger.js";
 
+// .env 예시값(placeholder)이 그대로 남아있는지 판별.
+// 이런 값이 설정되어 있으면 무효 토큰으로 요청이 실패하므로 무시하고
+// 기본 자격증명 체인(EC2/ECS IAM Role 등)을 사용한다.
+function isPlaceholder(v = "") {
+  const s = v.trim();
+  if (!s) return true;
+  return /^your-|^changeme|^xxx|access-key-id|secret-access-key/i.test(s);
+}
+
 let _client = null;
 function getClient() {
   if (_client) return _client;
+
+  const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+  // 두 값이 "진짜"일 때만 명시적 자격증명 사용, 아니면 IAM Role 등 기본 체인 사용
+  const useExplicit =
+    !isPlaceholder(accessKeyId) && !isPlaceholder(secretAccessKey);
+
+  if (accessKeyId && !useExplicit) {
+    logger.warn(
+      "AWS_ACCESS_KEY_ID 가 예시/빈 값으로 보여 무시합니다. IAM Role 등 기본 자격증명을 사용합니다."
+    );
+  }
+
   _client = new SESClient({
     region: process.env.AWS_REGION || "ap-northeast-2",
-    credentials:
-      process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
-        ? {
-            accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-            secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-          }
-        : undefined, // 미지정 시 기본 자격증명 체인(IAM Role 등) 사용
+    credentials: useExplicit
+      ? { accessKeyId, secretAccessKey }
+      : undefined, // 미지정 시 기본 자격증명 체인(IAM Role 등) 사용
   });
   return _client;
 }
