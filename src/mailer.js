@@ -132,6 +132,53 @@ export function renderEmailHtml(matches) {
 }
 
 /**
+ * 범용 SES 발송. 자격증명 처리(placeholder 무시 → IAM Role)를 한 곳에 모으기 위해
+ * 게 축제 알림과 뉴스 브리핑이 모두 이 함수를 거칩니다.
+ *
+ * @param {object} mail - { subject, html, text?, to? }
+ *   to 를 주지 않으면 SES_TO_EMAIL 로 폴백합니다.
+ * @param {object} [opts] - { dryRun }
+ */
+export async function sendMail(mail, opts = {}) {
+  const from = process.env.SES_FROM_EMAIL;
+  const to = (mail.to || process.env.SES_TO_EMAIL || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (!from || to.length === 0) {
+    throw new Error("SES_FROM_EMAIL / SES_TO_EMAIL 환경변수가 설정되지 않았습니다.");
+  }
+  if (!mail.subject || !mail.html) {
+    throw new Error("메일 제목과 HTML 본문이 필요합니다.");
+  }
+
+  if (opts.dryRun) {
+    logger.info(
+      `[DRY-RUN] 메일 발송 생략. 대상 ${to.join(", ")} / 제목: ${mail.subject}`
+    );
+    return { dryRun: true, subject: mail.subject, to };
+  }
+
+  // Charset 을 빼면 한글 제목·본문이 깨집니다.
+  const Body = { Html: { Data: mail.html, Charset: "UTF-8" } };
+  if (mail.text) Body.Text = { Data: mail.text, Charset: "UTF-8" };
+
+  const command = new SendEmailCommand({
+    Source: from,
+    Destination: { ToAddresses: to },
+    Message: {
+      Subject: { Data: mail.subject, Charset: "UTF-8" },
+      Body,
+    },
+  });
+
+  const result = await getClient().send(command);
+  logger.info(`메일 발송 완료 (MessageId: ${result.MessageId})`);
+  return result;
+}
+
+/**
  * SES 로 알림 메일 발송.
  * @param {Array} matches
  * @param {object} [opts] - { dryRun }
@@ -140,37 +187,10 @@ export async function sendNotification(matches, opts = {}) {
   const list = matches || [];
   const count = list.length;
 
-  const from = process.env.SES_FROM_EMAIL;
-  const to = (process.env.SES_TO_EMAIL || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  if (!from || to.length === 0) {
-    throw new Error("SES_FROM_EMAIL / SES_TO_EMAIL 환경변수가 설정되지 않았습니다.");
-  }
-
   const subject =
     count > 0
       ? `🦀 [게 축제 알림] 신규 공고 ${count}건 감지`
       : `🦀 [게 축제 알림] 오늘 신규 공고 없음`;
-  const html = renderEmailHtml(list);
 
-  if (opts.dryRun) {
-    logger.info(`[DRY-RUN] 메일 발송 생략. 대상 ${to.join(", ")} / 제목: ${subject}`);
-    return { dryRun: true, subject, to };
-  }
-
-  const command = new SendEmailCommand({
-    Source: from,
-    Destination: { ToAddresses: to },
-    Message: {
-      Subject: { Data: subject, Charset: "UTF-8" },
-      Body: { Html: { Data: html, Charset: "UTF-8" } },
-    },
-  });
-
-  const result = await getClient().send(command);
-  logger.info(`메일 발송 완료 (MessageId: ${result.MessageId})`);
-  return result;
+  return sendMail({ subject, html: renderEmailHtml(list) }, opts);
 }

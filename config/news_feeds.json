@@ -1,0 +1,239 @@
+{
+  "_comment": "뉴스 브리핑용 RSS 피드 설정. RSS는 매체가 기계 수집을 허용하려고 직접 공개한 통로입니다. 제목+요약+링크까지가 RSS가 주는 범위이며 본문 전체는 각자 구독으로 원문에서 보세요. 피드 URL은 매체 사정으로 바뀔 수 있으니 `npm run news:check` 로 주기적으로 점검하세요.",
+  "window_hours": 24,
+  "max_per_topic": 5,
+  "top": 10,
+  "max_workers": 12,
+  "topics": {
+    "AI·기술": {
+      "emoji": "🤖",
+      "keywords": [
+        "ai",
+        "artificial intelligence",
+        "llm",
+        "openai",
+        "anthropic",
+        "claude",
+        "gpt",
+        "gemini",
+        "deepmind",
+        "nvidia",
+        "chip",
+        "semiconductor",
+        "gpu",
+        "model",
+        "agent",
+        "machine learning",
+        "인공지능",
+        "반도체",
+        "칩"
+      ],
+      "feeds": [
+        {
+          "name": "TechCrunch AI",
+          "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+          "weight": 1.3,
+          "outlet": "TechCrunch"
+        },
+        {
+          "name": "The Verge",
+          "url": "https://www.theverge.com/rss/index.xml",
+          "weight": 1.2,
+          "outlet": "The Verge"
+        },
+        {
+          "name": "Ars Technica",
+          "url": "https://feeds.arstechnica.com/arstechnica/index",
+          "weight": 1.2,
+          "outlet": "Ars Technica"
+        },
+        {
+          "name": "CNBC Tech",
+          "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910",
+          "weight": 1.1,
+          "outlet": "CNBC"
+        },
+        {
+          "name": "MIT Tech Review",
+          "url": "https://www.technologyreview.com/feed/",
+          "weight": 1.1,
+          "outlet": "MIT Tech Review"
+        },
+        {
+          "name": "Hacker News 200+",
+          "url": "https://hnrss.org/frontpage?points=200",
+          "weight": 0.9,
+          "outlet": "Hacker News"
+        }
+      ]
+    },
+    "경제·투자": {
+      "emoji": "📈",
+      "keywords": [
+        "fed",
+        "federal reserve",
+        "inflation",
+        "rate",
+        "yield",
+        "treasury",
+        "stock",
+        "stocks",
+        "market",
+        "markets",
+        "earnings",
+        "gdp",
+        "oil",
+        "dollar",
+        "recession",
+        "tariff",
+        "bond",
+        "bonds",
+        "equity",
+        "equities",
+        "valuation",
+        "buyback",
+        "dividend",
+        "ipo",
+        "hedge fund",
+        "portfolio",
+        "s&p",
+        "nasdaq",
+        "dow",
+        "etf",
+        "investor",
+        "investors",
+        "investment",
+        "rally",
+        "selloff",
+        "bull",
+        "bear",
+        "guidance",
+        "revenue",
+        "profit",
+        "금리",
+        "환율",
+        "증시",
+        "물가",
+        "투자",
+        "실적",
+        "배당",
+        "매수",
+        "매도"
+      ],
+      "feeds": [
+        {
+          "name": "WSJ Markets",
+          "url": "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",
+          "weight": 1.3,
+          "outlet": "WSJ"
+        },
+        {
+          "name": "CNBC Markets",
+          "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=15839135",
+          "weight": 1.3,
+          "outlet": "CNBC"
+        },
+        {
+          "name": "CNBC Investing",
+          "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=15839069",
+          "weight": 1.2,
+          "outlet": "CNBC"
+        },
+        {
+          "name": "CNBC Economy",
+          "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+          "weight": 1.2,
+          "outlet": "CNBC"
+        },
+        {
+          "name": "FT Home",
+          "url": "https://www.ft.com/rss/home",
+          "weight": 1.2,
+          "outlet": "FT"
+        },
+        {
+          "name": "NYT Business",
+          "url": "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml",
+          "weight": 1.1,
+          "outlet": "NYT"
+        },
+        {
+          "name": "MarketWatch",
+          "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+          "weight": 1.1,
+          "outlet": "MarketWatch"
+        },
+        {
+          "name": "CNBC Top News",
+          "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114",
+          "weight": 1.0,
+          "outlet": "CNBC"
+        }
+      ]
+    },
+    "한국 증시": {
+      "emoji": "🇰🇷",
+      "keywords": [
+        "kospi",
+        "kosdaq",
+        "samsung",
+        "sk hynix",
+        "hyundai",
+        "korean won",
+        "bank of korea",
+        "chip",
+        "semiconductor",
+        "export",
+        "exports",
+        "earnings",
+        "shares",
+        "stock",
+        "market",
+        "investor",
+        "코스피",
+        "코스닥",
+        "삼성",
+        "하이닉스",
+        "환율",
+        "수출",
+        "반도체"
+      ],
+      "feeds": [
+        {
+          "name": "KED Global",
+          "url": "https://www.kedglobal.com/rss/allArticle.xml",
+          "weight": 1.3,
+          "outlet": "KED Global"
+        },
+        {
+          "name": "Yonhap English",
+          "url": "https://en.yna.co.kr/RSS/news.xml",
+          "weight": 1.1,
+          "outlet": "Yonhap"
+        },
+        {
+          "name": "Korea Herald",
+          "url": "https://www.koreaherald.com/rss/newsAll",
+          "weight": 1.1,
+          "outlet": "Korea Herald"
+        },
+        {
+          "name": "Korea Times",
+          "url": "https://www.koreatimes.co.kr/www/rss/rss.xml",
+          "weight": 1.0,
+          "outlet": "Korea Times"
+        }
+      ]
+    }
+  },
+  "_no_official_rss": {
+    "Reuters": "2020년에 공개 RSS를 중단했습니다. 유료 Reuters Connect API를 쓰거나 제외하세요.",
+    "Bloomberg": "공개 RSS 없음. 터미널/API 구독 필요."
+  },
+  "_removed": {
+    "과학·연구": "경제/투자 중심으로 좁히면서 주제 자체를 뺐습니다. 되살리려면 Nature(https://www.nature.com/nature.rss), Science(https://www.science.org/rss/news_current.xml), Quanta(https://api.quantamagazine.org/feed/), ScienceDaily(https://www.sciencedaily.com/rss/top/science.xml), Phys.org(https://phys.org/rss-feed/) — 전부 정상 동작 확인된 URL입니다.",
+    "Axios Tech": "https://api.axios.com/feed/technology — 404. Axios가 섹션 피드 경로를 정리한 듯합니다.",
+    "Axios Business": "https://api.axios.com/feed/business — 404.",
+    "_note": "CNBC Tech / CNBC Markets 로 대체했습니다. Axios를 되살리고 싶으면 후보 URL을 probe-feed.mjs 로 시험한 뒤 위 feeds 배열에 넣으세요: node probe-feed.mjs https://api.axios.com/feed/ https://api.axios.com/feed/top-news"
+  }
+}
