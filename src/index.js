@@ -21,11 +21,15 @@ const TIMEZONE = process.env.CRON_TIMEZONE || "Asia/Seoul";
 
 const NEWS_ENABLED = process.env.NEWS_BRIEF_ENABLED !== "false";
 
+// 하루 1~2번만 도는 배치라 크롤링이 끝나면 크롬을 바로 내려서
+// 다음 스케줄까지 ~400mb를 붙잡고 있지 않게 한다 (재기동 비용은 몇 초 수준).
 async function safeRunCrab() {
   try {
     await runMonitor({ dryRun: DRY_RUN });
   } catch (err) {
     logger.error(`게 축제 모니터링 오류: ${err.stack || err.message}`);
+  } finally {
+    await closeBrowser();
   }
 }
 
@@ -34,6 +38,8 @@ async function safeRunNews() {
     await runNewsBrief({ dryRun: DRY_RUN });
   } catch (err) {
     logger.error(`뉴스 브리핑 오류: ${err.stack || err.message}`);
+  } finally {
+    await closeBrowser();
   }
 }
 
